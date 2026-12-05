@@ -1,0 +1,395 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────── Enums ───────────────
+enum StaffRole {
+  SUPER_ADMIN
+  MANAGER
+  CASHIER
+  KITCHEN_STAFF
+}
+
+enum ActorType {
+  STAFF
+  CUSTOMER
+  SYSTEM
+}
+
+enum OrderChannel {
+  POS
+  ONLINE
+}
+
+enum OrderStatus {
+  HELD            // POS parked cart
+  PENDING_PAYMENT // online, awaiting provider confirmation
+  PENDING
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum FulfillmentType {
+  DINE_IN
+  TAKEAWAY
+  PICKUP
+  DELIVERY
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  WALLET
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  PARTIALLY_REFUNDED
+  REFUNDED
+}
+
+enum StockReason {
+  SALE
+  RESTOCK
+  ADJUSTMENT
+  VOID_RETURN
+  REFUND_RETURN
+  WASTE
+}
+
+enum ShiftStatus {
+  OPEN
+  CLOSED
+}
+
+// ─────────────── Identity (two isolated principals) ───────────────
+model StaffUser {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  name         String
+  passwordHash String
+  pinHash      String? // quick-switch cashier PIN (Milestone 2)
+  role         StaffRole
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  ordersCreated Order[]  @relation("OrderCashier")
+  shiftsOpened  Shift[]  @relation("ShiftOpener")
+  shiftsClosed  Shift[]  @relation("ShiftCloser")
+  stockMoves    StockMovement[]
+  refunds       Refund[]
+
+  @@map("staff_users")
+}
+
+model Customer {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  name         String
+  phone        String?
+  passwordHash String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  orders       Order[]
+
+  @@map("customers")
+}
+
+// ─────────────── Catalog ───────────────
+model TaxRule {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  rateBps   Int // 1200 = 12.00%
+  inclusive Boolean   @default(true) // price already includes tax
+  isActive  Boolean   @default(true)
+  products  Product[]
+
+  @@map("tax_rules")
+}
+
+model Category {
+  id        String    @id @default(uuid()) @db.Uuid
+  name      String    @unique
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id                String   @id @default(uuid()) @db.Uuid
+  sku               String   @unique
+  barcode           String?  @unique
+  name              String
+  description       String?
+  categoryId        String   @db.Uuid
+  taxRuleId         String   @db.Uuid
+  priceCents        Int
+  trackInventory    Boolean  @default(true)
+  stockQty          Int      @default(0)
+  lowStockThreshold Int      @default(5)
+  isActive          Boolean  @default(true)
+  isOnlineVisible   Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  category        Category               @relation(fields: [categoryId], references: [id])
+  taxRule         TaxRule                @relation(fields: [taxRuleId], references: [id])
+  modifierGroups  ProductModifierGroup[]
+  orderItems      OrderItem[]
+  stockMovements  StockMovement[]
+
+  @@index([categoryId])
+  @@index([isActive, isOnlineVisible])
+  @@map("products")
+}
+
+model ModifierGroup {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String
+  minSelect Int      @default(0)
+  maxSelect Int      @default(1)
+  modifiers Modifier[]
+  products  ProductModifierGroup[]
+
+  @@map("modifier_groups")
+}
+
+model Modifier {
+  id              String        @id @default(uuid()) @db.Uuid
+  groupId         String        @db.Uuid
+  name            String
+  priceDeltaCents Int           @default(0)
+  isActive        Boolean       @default(true)
+  group           ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@map("modifiers")
+}
+
+model ProductModifierGroup {
+  productId String        @db.Uuid
+  groupId   String        @db.Uuid
+  sortOrder Int           @default(0)
+  product   Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  group     ModifierGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([productId, groupId])
+  @@map("product_modifier_groups")
+}
+
+// Append-only stock ledger; Product.stockQty is the cached balance, updated in the same transaction.
+model StockMovement {
+  id        String      @id @default(uuid()) @db.Uuid
+  productId String      @db.Uuid
+  delta     Int
+  reason    StockReason
+  refType   String?
+  refId     String?
+  staffId   String?     @db.Uuid
+  createdAt DateTime    @default(now())
+  product   Product     @relation(fields: [productId], references: [id])
+  staff     StaffUser?  @relation(fields: [staffId], references: [id])
+
+  @@index([productId, createdAt])
+  @@map("stock_movements")
+}
+
+// ─────────────── Registers & shifts ───────────────
+model Register {
+  id       String  @id @default(uuid()) @db.Uuid
+  name     String  @unique
+  isActive Boolean @default(true)
+  shifts   Shift[]
+
+  @@map("registers")
+}
+
+model Shift {
+  id                String      @id @default(uuid()) @db.Uuid
+  registerId        String      @db.Uuid
+  openedById        String      @db.Uuid
+  closedById        String?     @db.Uuid
+  status            ShiftStatus @default(OPEN)
+  openingFloatCents Int
+  expectedCashCents Int?
+  countedCashCents  Int?
+  notes             String?
+  openedAt          DateTime    @default(now())
+  closedAt          DateTime?
+
+  register Register   @relation(fields: [registerId], references: [id])
+  openedBy StaffUser  @relation("ShiftOpener", fields: [openedById], references: [id])
+  closedBy StaffUser? @relation("ShiftCloser", fields: [closedById], references: [id])
+  orders   Order[]
+  payments Payment[]
+
+  @@index([registerId, status])
+  @@map("shifts")
+}
+
+// ─────────────── Orders & payments ───────────────
+model Order {
+  id            String          @id @default(uuid()) @db.Uuid
+  orderNumber   Int             @unique @default(autoincrement())
+  channel       OrderChannel
+  status        OrderStatus
+  fulfillment   FulfillmentType
+  scheduledFor  DateTime?
+  currency      String          @default("PHP")
+
+  subtotalCents    Int
+  discountCents    Int @default(0)
+  taxCents         Int
+  deliveryFeeCents Int @default(0)
+  tipCents         Int @default(0)
+  totalCents       Int
+
+  customerId   String?  @db.Uuid
+  cashierId    String?  @db.Uuid
+  shiftId      String?  @db.Uuid
+  guestName    String?
+  guestEmail   String?
+  guestPhone   String?
+  // Guests track orders with a random token; only its SHA-256 is stored.
+  trackingTokenHash String? @unique
+  deliveryAddress   Json?
+  notes             String?
+
+  // Client-supplied key makes checkout retries safe (no double orders).
+  idempotencyKey String?  @unique
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  customer Customer?   @relation(fields: [customerId], references: [id])
+  cashier  StaffUser?  @relation("OrderCashier", fields: [cashierId], references: [id])
+  shift    Shift?      @relation(fields: [shiftId], references: [id])
+  items    OrderItem[]
+  payments Payment[]
+
+  @@index([status, createdAt])
+  @@index([channel, createdAt])
+  @@index([customerId])
+  @@index([shiftId])
+  @@map("orders")
+}
+
+// Snapshots keep historical orders correct when catalog data later changes.
+model OrderItem {
+  id                String  @id @default(uuid()) @db.Uuid
+  orderId           String  @db.Uuid
+  productId         String  @db.Uuid
+  skuSnapshot       String
+  nameSnapshot      String
+  unitPriceCents    Int
+  quantity          Int
+  taxRateBps        Int
+  taxInclusive      Boolean
+  lineSubtotalCents Int
+  lineTaxCents      Int
+  lineTotalCents    Int
+  notes             String?
+
+  order     Order              @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product   Product            @relation(fields: [productId], references: [id])
+  modifiers OrderItemModifier[]
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model OrderItemModifier {
+  id              String    @id @default(uuid()) @db.Uuid
+  orderItemId     String    @db.Uuid
+  modifierId      String?   @db.Uuid
+  nameSnapshot    String
+  priceDeltaCents Int
+  orderItem       OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@index([orderItemId])
+  @@map("order_item_modifiers")
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  orderId       String        @db.Uuid
+  shiftId       String?       @db.Uuid
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  amountCents   Int
+  tenderedCents Int?
+  changeCents   Int?
+  provider      String? // "stripe"
+  providerRef   String?       @unique // PaymentIntent id
+  createdAt     DateTime      @default(now())
+
+  order   Order    @relation(fields: [orderId], references: [id])
+  shift   Shift?   @relation(fields: [shiftId], references: [id])
+  refunds Refund[]
+
+  @@index([orderId])
+  @@index([shiftId])
+  @@map("payments")
+}
+
+model Refund {
+  id          String    @id @default(uuid()) @db.Uuid
+  paymentId   String    @db.Uuid
+  amountCents Int
+  reason      String
+  staffId     String    @db.Uuid
+  providerRef String?   @unique
+  createdAt   DateTime  @default(now())
+  payment     Payment   @relation(fields: [paymentId], references: [id])
+  staff       StaffUser @relation(fields: [staffId], references: [id])
+
+  @@index([paymentId])
+  @@map("refunds")
+}
+
+// Dedupe table: Stripe retries webhooks, we must process each event once.
+model WebhookEvent {
+  id          String    @id @default(uuid()) @db.Uuid
+  provider    String
+  eventId     String
+  type        String
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}
+
+// ─────────────── Audit (append-only, hash-chained) ───────────────
+model AuditLog {
+  id         BigInt    @id @default(autoincrement())
+  actorType  ActorType
+  actorId    String?
+  action     String
+  entityType String?
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  prevHash   String
+  hash       String    @unique
+  createdAt  DateTime  @default(now())
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([action, createdAt])
+  @@map("audit_logs")
+}
