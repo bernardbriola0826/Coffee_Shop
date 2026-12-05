@@ -49,3 +49,32 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px 6px;
 @media print{body *{visibility:hidden}.receipt,.receipt *{visibility:visible}.receipt{position:absolute;left:0;top:0;color:#000;background:#fff}}
 .search-box{max-width:260px;min-width:160px}fieldset{border:1px solid var(--line);margin:0 0 10px;padding:8px 12px}legend{font-weight:600;padding:0 6px}.cart-line .stepper{grid-column:1}.cart-line .right.row{justify-content:flex-end}
 .pos-foot .lg{width:100%}
+
+
+/* ── MOSAIC COFFEE HOUSE: modern storefront refresh ── */
+body.app-store{color-scheme:light;--bg:#f5f0e8;--surface:#fffdf9;--fg:#25251f;--muted:#817d70;--line:#e8dfd2;--accent:#55734d;--accent-fg:#fff;--ok:#3f7c50;--warn:#a96d2d;--bad:#ad5145;--radius:18px;--shadow:0 12px 32px rgba(59,47,31,.08)}
+body.app-store{background:radial-gradient(ellipse at 12% 12%,rgba(222,190,143,.22),transparent 34%),linear-gradient(135deg,#f7f2e9,#f1eadf);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+.app-store .topbar{padding:14px max(22px,calc((100vw - 1240px)/2));background:rgba(255,253,249,.88);backdrop-filter:blur(16px);border-bottom:1px solid rgba(110,91,65,.12);box-shadow:0 5px 25px rgba(50,42,30,.04)}
+.app-store .topbar .brand{font-family:Georgia,serif;font-size:22px;letter-spacing:-.6px;color:#354b32}
+.app-store .topbar .brand:before{content:"✳";display:inline-grid;place-items:center;width:30px;height:30px;margin-right:9px;border-radius:10px;background:#e5eadf;color:#55734d}
+.app-store .topbar button{border-radius:999px;padding:9px 16px;background:#fffdf9;border-color:#e8dfd2}
+.app-store .topbar button.primary{background:#55734d;border-color:#55734d;color:white}
+.store-main{max-width:1240px;padding:28px 24px 70px}
+.store-hero{position:relative;overflow:hidden;min-height:310px;margin:5px 0 38px;padding:48px 54px;border-radius:28px;background:linear-gradient(100deg,rgba(26,38,27,.94),rgba(37,49,34,.72) 55%,rgba(37,49,34,.18)),url("https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1800&q=90") center 52%/cover;color:#fff;box-shadow:0 22px 55px rgba(40,48,34,.18)}
+.hero-copy{max-width:520px;position:relative;z-index:1}.eyebrow{display:block;color:#a9c49b;font-size:10px;font-weight:800;letter-spacing:2.4px;margin-bottom:13px}
+.store-hero h1{font:500 clamp(36px,5vw,58px)/1.02 Georgia,serif;letter-spacing:-1.8px;margin:0 0 16px}.store-hero p{font-size:15px;line-height:1.7;color:#e6e8df;max-width:410px;margin:0 0 18px}.hero-note{font-size:12px;color:#d4dfcb;letter-spacing:.4px}
+.hero-art{position:absolute;right:8%;top:15%;width:190px;height:190px;border:1px solid rgba(255,255,255,.45);border-radius:50%;display:grid;place-items:center;transform:rotate(12deg);box-shadow:0 0 0 16px rgba(255,255,255,.05),0 0 0 34px rgba(255,255,255,.035)}
+.hero-sticker{display:grid;place-items:center;width:112px;height:112px;border-radius:50%;background:#e8c88f;color:#34452f;text-align:center;font:700 22px/1.05 Georgia,serif;letter-spacing:2px;transform:rotate(-12deg);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+.menu-heading{display:flex;align-items:end;justify-content:space-between;margin-bottom:18px}.menu-heading h2{font:500 32px Georgia,serif;letter-spacing:-.7px;margin:0;color:#2c3328}
+.menu-tools{align-items:center;margin-bottom:18px}.app-store .chip{border-radius:999px;background:#fffdf9;border-color:#e5dccf;padding:8px 16px;color:#625f53}.app-store .chip.on{background:#55734d;border-color:#55734d;color:white}
+.app-store .search-box{max-width:300px}.app-store input{border-radius:999px;padding:11px 15px;background:#fffdf9;border-color:#e4dacb}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(225px,1fr));gap:20px}
+.app-store .pcard{padding:0;overflow:hidden;border:1px solid rgba(104,88,62,.12);border-radius:20px;background:#fffdf9;box-shadow:0 8px 25px rgba(57,47,33,.055);transition:transform .22s ease,box-shadow .22s ease;gap:0}
+.app-store .pcard:hover{transform:translateY(-5px);box-shadow:0 18px 38px rgba(57,47,33,.13)}
+.product-photo{height:190px;position:relative;overflow:hidden;background:#e7dfd2}.product-photo img{width:100%;height:100%;display:block;object-fit:cover;transition:transform .45s ease}.pcard:hover .product-photo img{transform:scale(1.055)}
+.photo-tag{position:absolute;left:13px;top:13px;padding:6px 10px;border-radius:999px;background:rgba(255,253,249,.9);color:#4e6746;font-size:9px;font-weight:800;letter-spacing:1px}
+.product-copy{padding:16px 17px 8px;min-height:76px}.product-copy b{display:block;font:600 18px Georgia,serif;color:#30372d;margin-bottom:5px}.product-copy small{display:block;line-height:1.5}
+.app-store .pcard>.row{padding:0 17px 14px}.app-store .pcard .price{font-size:16px;color:#55734d}.app-store .pcard>button{margin:0 14px 15px;border-radius:999px;padding:11px;background:#55734d;border-color:#55734d;color:#fff;font-weight:700}
+.app-store .pcard>button:hover{background:#3e5938}
+.app-store .modal{border-radius:20px}.app-store .modal>header{background:#f7f2e9}
+@media(max-width:650px){.store-main{padding:18px 14px 50px}.store-hero{min-height:340px;padding:34px 25px;background-position:58% center}.hero-art{width:110px;height:110px;right:7%;top:auto;bottom:18px}.hero-sticker{width:72px;height:72px;font-size:15px}.store-hero h1{font-size:42px}.store-hero p{max-width:290px}.menu-heading h2{font-size:27px}.menu-tools{align-items:stretch}.app-store .search-box{max-width:none;width:100%}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.product-photo{height:140px}.product-copy{padding:12px 12px 6px}.product-copy b{font-size:16px}.app-store .pcard>.row{padding:0 12px 12px}.app-store .pcard>button{margin:0 10px 12px;padding:9px;font-size:12px}}

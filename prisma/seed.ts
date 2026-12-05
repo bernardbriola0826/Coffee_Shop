@@ -27,10 +27,10 @@ async function main() {
   extras ??= await prisma.modifierGroup.create({ data: { name: 'Extras', minSelect: 0, maxSelect: 2, modifiers: { create: [{ name: 'Extra shot', priceDeltaCents: 3000 }, { name: 'Oat milk', priceDeltaCents: 2500 }] } } });
 
   const items = [
-    { sku: 'LATTE', barcode: '4800000000011', name: 'Caffè Latte', priceCents: 14000, categoryId: coffee.id, stockQty: 50, groups: [size.id, extras.id] },
-    { sku: 'AMERICANO', barcode: '4800000000028', name: 'Americano', priceCents: 11000, categoryId: coffee.id, stockQty: 50, groups: [size.id, extras.id] },
-    { sku: 'CROISSANT', barcode: '4800000000035', name: 'Butter Croissant', priceCents: 9500, categoryId: bakery.id, stockQty: 12, groups: [] },
-    { sku: 'MUFFIN', barcode: '4800000000042', name: 'Blueberry Muffin', priceCents: 8500, categoryId: bakery.id, stockQty: 4, groups: [] },
+    { sku: 'LATTE', barcode: '4800000000011', name: 'Ember Latte', description: 'Velvety espresso folded into silky steamed milk.', priceCents: 14000, categoryId: coffee.id, stockQty: 50, groups: [size.id, extras.id] },
+    { sku: 'AMERICANO', barcode: '4800000000028', name: 'Midnight Bloom Americano', description: 'Bold espresso softened with fresh hot water.', priceCents: 11000, categoryId: coffee.id, stockQty: 50, groups: [size.id, extras.id] },
+    { sku: 'CROISSANT', barcode: '4800000000035', name: 'Honeycloud Croissant', description: 'Golden, flaky layers with a buttery finish.', priceCents: 9500, categoryId: bakery.id, stockQty: 12, groups: [] },
+    { sku: 'MUFFIN', barcode: '4800000000042', name: 'Blueberry Orbit Muffin', description: 'A tender muffin bursting with juicy blueberries.', priceCents: 8500, categoryId: bakery.id, stockQty: 4, groups: [] },
   ];
   for (const i of items) {
     const { groups, ...data } = i;

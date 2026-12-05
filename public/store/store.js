@@ -53,7 +53,15 @@ function menuView() {
   const chips = el('div', { class: 'chips' }, [{ id: 'all', name: 'All' }, ...S.catalog.categories].map((c) =>
     el('button', { class: 'chip' + (S.cat === c.id ? ' on' : ''), onclick: () => { S.cat = c.id; menuView(); } }, c.name)));
   const search = el('input', { type: 'search', placeholder: 'Search the menu…', value: S.q, 'aria-label': 'Search menu', oninput: (e) => { S.q = e.target.value; draw(); } });
-  shell([el('div', { class: 'row mb' }, el('div', { class: 'grow' }, chips), el('div', { style: undefined, class: 'search-box' }, search)), grid]);
+  const hero = el('section', { class: 'store-hero' },
+    el('div', { class: 'hero-copy' },
+      el('span', { class: 'eyebrow' }, 'YOUR DAILY LITTLE LUXURY'),
+      el('h1', null, 'Good days start with', el('br'), 'great coffee.'),
+      el('p', null, 'Small-batch coffee, fresh bakes, and feel-good moments — made just for you.'),
+      el('span', { class: 'hero-note' }, '✦ Freshly brewed · Lovingly made')),
+    el('div', { class: 'hero-art' }, el('span', { class: 'hero-sticker' }, 'BREW', el('br'), 'HAPPY')));
+  shell([hero, el('div', { class: 'menu-heading' }, el('div', null, el('span', { class: 'eyebrow' }, 'THE GOOD STUFF'), el('h2', null, 'Find your new favorite'))),
+    el('div', { class: 'row mb menu-tools' }, el('div', { class: 'grow' }, chips), el('div', { class: 'search-box' }, search)), grid]);
   draw();
   // Live availability: re-sync stock every 15s while browsing the menu.
   S.timers.push(setInterval(async () => { try { await loadCatalog(); draw(); } catch { /* offline */ } }, 15000));
@@ -67,9 +75,18 @@ function addToCart(p, qty, mods, notes) {
   saveCart(); toast(`${p.name} added`, 'ok'); route();
 }
 
+const productArt = {
+  'Ember Latte': 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=85',
+  'Midnight Bloom Americano': 'https://images.unsplash.com/photo-1510707577719-ae7c14805e3a?auto=format&fit=crop&w=900&q=85',
+  'Honeycloud Croissant': 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=85',
+  'Blueberry Orbit Muffin': 'https://images.unsplash.com/photo-1607958996333-41aef7caefaa?auto=format&fit=crop&w=900&q=85',
+};
+const fallbackArt = 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=900&q=85';
 function productCard(p) {
+  const art = productArt[p.name] || fallbackArt;
   return el('div', { class: 'card pcard' + (p.available ? '' : ' out') },
-    el('b', null, p.name), p.description ? el('small', { class: 'muted' }, p.description) : null,
+    el('div', { class: 'product-photo' }, el('img', { src: art, alt: p.name, loading: 'lazy' }), el('span', { class: 'photo-tag' }, p.categoryName || 'HOUSE FAVORITE')),
+    el('div', { class: 'product-copy' }, el('b', null, p.name), p.description ? el('small', { class: 'muted' }, p.description) : null),
     el('div', { class: 'row' }, el('span', { class: 'price grow' }, money(p.priceCents)),
       !p.available ? badge('Out of stock', 'bad') : p.lowStock ? badge('Few left', 'warn') : null),
     el('button', { class: 'primary', disabled: !p.available, onclick: () => (p.modifierGroups.length ? productModal(p) : addToCart(p, 1, [], '')) }, p.modifierGroups.length ? 'Choose options' : 'Add to cart'));
